@@ -39,7 +39,7 @@ def send_webhook_message(username):
         return
 
     payload = {
-        "content": f"<@{OWNER_ID}> ¡Nuevo nombre disponible!",
+        "content": f"Nuevo nombre encontrado",
         "embeds": [{
             "title": f"NOMBRE ENCONTRADO: {username}",
             "description": f"El nombre `{username}` está libre.\n\nContinuando búsqueda...",
