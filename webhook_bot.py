@@ -38,9 +38,8 @@ def find_and_send():
         # Construir el payload del mensaje
         payload = {
             "content": f"🔍 **¡Usuario Disponible Encontrado!**\n\n"
-                       f"El ID generado es: `{potential_id}`\n"
-                       f"Mención del dueño: @{OWNER_ID}\n\n"
-                       f"¿Es este el usuario que buscabas?",
+                       f"User generado: `{potential_id}`\n"
+                       f"Mención: @{OWNER_ID}\n\n"
             "embeds": [{
                 "title": f"ID Generado: {potential_id}",
                 "description": "Este usuario fue encontrado mediante generación aleatoria.",
