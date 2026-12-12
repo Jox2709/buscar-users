@@ -2,10 +2,11 @@ import requests
 import random
 import string
 import time
+import os # Importamos esta librería
 
-# CONFIGURACIÓN
-WEBHOOK_URL = "https://discord.com/api/webhooks/1581405750784299279/kL3F-wtdtzOQJzkYpqHgapAl2w_4Q27ISpu9Mz8gpV3dzII4f7hPC3MPKkUXAMVwk5OK" 
-OWNER_ID = "899405578445684767"
+# Leemos las variables de entorno con un valor por defecto si no existen
+WEBHOOK_URL = os.getenv("WEBHOOK_URL", "")
+OWNER_ID = os.getenv("OWNER_ID", "0")
 
 def generate_4char_name():
     """Genera un nombre de 4 caracteres con letras minúsculas y números."""
@@ -14,28 +15,28 @@ def generate_4char_name():
 
 def check_availability(username):
     """Verifica si el nombre de usuario ya existe en Discord usando una API pública."""
-    # Usamos una API pública gratuita para buscar usuarios por nombre
-    # Nota: Esta API devuelve resultados si el usuario EXISTE.
     url = f"https://discordlookup.com/api/v1/users/search?username={username}"
     
     try:
         response = requests.get(url, timeout=5)
         if response.status_code == 200:
             data = response.json()
-            # Si la API devuelve datos, significa que el usuario YA EXISTE.
-            # Si devuelve error o lista vacía, está disponible.
             if data and len(data) > 0:
                 return False, "Ocupado"
             else:
                 return True, "Disponible"
         else:
-            # Si falla la consulta, asumimos que podría estar disponible o lo intentamos de nuevo
             return True, "Posible"
     except Exception:
         return True, "Error de red"
 
 def send_webhook_message(username, status):
-    color = 3066993 if status == "Disponible" else 15158332 # Verde o Rojo
+    # Validamos que tengamos URL e ID antes de enviar
+    if not WEBHOOK_URL or OWNER_ID == "0":
+        print("[ADVERTENCIA] Faltan las variables de entorno OWNER_ID o WEBHOOK_URL")
+        return
+
+    color = 3066993 if status == "Disponible" else 15158332 
     
     payload = {
         "content": f"<@{OWNER_ID}>",
@@ -44,7 +45,7 @@ def send_webhook_message(username, status):
             "description": f"**Estado:** `{status}`\n\nContinuando la búsqueda de usuarios…",
             "color": color,
             "footer": {
-                "text": "Buscador de Disponibilidad v1.0"
+                "text": "Buscador de Disponibilidad v1.0 - Secreto Activo"
             }
         }]
     }
@@ -64,13 +65,10 @@ if __name__ == "__main__":
         name = generate_4char_name()
         is_available, status = check_availability(name)
         
-        # Solo enviamos al webhook si está DISPONIBLE (o si quieres ver todos, quita el 'if')
         if is_available and status == "Disponible":
             send_webhook_message(name, status)
-            # Opcional: Pausa más larga cuando encuentras uno bueno
             time.sleep(10) 
         else:
-            # Si está ocupado, solo seguimos buscando sin saturar el canal
             pass
             
-        time.sleep(1) # Pequeña pausa entre intentos
+        time.sleep(1)
