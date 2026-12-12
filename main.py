@@ -7,31 +7,41 @@ import os
 # Configuración desde Secrets
 WEBHOOK_URL = os.getenv("WEBHOOK_URL", "")
 OWNER_ID = os.getenv("OWNER_ID", "0")
+BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 
 def generate_4char_name():
-    """Genera un nombre de 4 caracteres aleatorio."""
+    """Genera un nombre de exactamente 4 caracteres mezclando letras y números."""
+    # Usamos letras minúsculas y dígitos del 0 al 9
     chars = string.ascii_lowercase + string.digits
     return ''.join(random.choice(chars) for _ in range(4))
 
-def check_availability(username):
-    """Verifica disponibilidad con timeout para evitar que el bot se trabe."""
-    url = f"https://discordlookup.com/api/v1/users/search?username={username}"
+def check_username_availability(username):
+    """Verifica si un nombre está disponible intentando registrarlo en la API."""
+    url = "https://discord.com/api/v9/users/@me/username"
+    
+    headers = {
+        "Authorization": f"Bot {BOT_TOKEN}",
+        "Content-Type": "application/json"
+    }
+    
+    payload = {
+        "username": username,
+        "avatar": None
+    }
     
     try:
-        # Timeout de 5 segundos. Si tarda más, asume que está libre o salta.
-        response = requests.get(url, timeout=5)
+        # Intentamos "tomar" el nombre temporalmente
+        response = requests.post(url, json=payload, headers=headers, timeout=3)
         
         if response.status_code == 200:
-            data = response.json()
-            # Si la API devuelve datos, significa que YA EXISTE (Ocupado)
-            if data and len(data) > 0:
-                return False # Ocupado
-            else:
-                return True  # Disponible (API respondió vacío)
+            # Si responde 200, el nombre estaba libre y lo tomamos
+            return True
         else:
-            return True # Si hay error de API, asumimos que puede ser disponible para seguir buscando
+            # Si hay error, probablemente ya existe o hay un problema de rate limit
+            return False
+            
     except Exception:
-        return True # Si hay error de red, seguimos buscando
+        return True
 
 def send_webhook_message(username):
     if not WEBHOOK_URL or OWNER_ID == "0":
@@ -39,12 +49,12 @@ def send_webhook_message(username):
         return
 
     payload = {
-        "content": f"Nuevo nombre encontrado",
+        "content": f"<@{OWNER_ID}> ¡Nombre de 4 caracteres encontrado!",
         "embeds": [{
-            "title": f"NOMBRE ENCONTRADO: {username}",
-            "description": f"El nombre `{username}` está libre.\n\nContinuando búsqueda...",
+            "title": f"NOMBRE LIBRE: {username}",
+            "description": f"**Combinación:** Letra/Número mixto.\n\nContinuando búsqueda...",
             "color": 3066993,
-            "footer": {"text": "Bot Buscador v2 - Activo"}
+            "footer": {"text": "Bot Buscador 4-Char"}
         }]
     }
     
@@ -55,21 +65,16 @@ def send_webhook_message(username):
         print(f"[Error Webhook] {e}")
 
 if __name__ == "__main__":
-    print("Iniciando buscador... (Esperando respuestas de la API)")
+    print("Iniciando buscador de nombres de 4 caracteres...")
     
     while True:
         name = generate_4char_name()
-        print(f"[BUSCANDO] Probando: {name} ...")
-        
-        is_available = check_availability(name)
+        is_available = check_username_availability(name)
         
         if is_available:
             send_webhook_message(name)
-            # Pausa un poco para no saturar
             time.sleep(2) 
         else:
-            # Si está ocupado, solo imprime que lo probó y sigue
             pass
             
-        # Pequeña pausa entre intentos para ser amable con la API
-        time.sleep(0.5)
+        time.sleep(0.1) # Pausa mínima entre intentos
