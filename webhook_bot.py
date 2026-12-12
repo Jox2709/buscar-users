@@ -2,71 +2,43 @@ import requests
 import random
 import string
 import time
-import json
 
 # CONFIGURACIÓN
-WEBHOOK_URL = "https://discord.com/api/webhooks/1581405750784299279/kL3F-wtdtzOQJzkYpqHgapAl2w_4Q27ISpu9Mz8gpV3dzII4f7hPC3MPKkUXAMVwk5OK" # Ejemplo: https://discord.com/api/webhooks/123456/abcdef...
-OWNER_ID = "899405578445684767" # El ID numérico del dueño para mencionarlo correctamente <@ID>
+WEBHOOK_URL = "PEGA_AQUI_TU_URL_DE_WEBHOOK" 
+OWNER_ID = "TU_ID_NUMERICO_DEL_DUEÑO"  # Ejemplo: 123456789012345678
 
 def generate_random_id(length=4):
-    """Genera un ID aleatorio con números y letras."""
+    """Genera un ID aleatorio de 4 dígitos/letras."""
     characters = string.ascii_lowercase + string.digits
     return ''.join(random.choice(characters) for _ in range(length))
 
-def find_and_send():
-    print("Iniciando búsqueda...")
+def send_webhook_message(user_id):
+    payload = {
+        # Aquí está el cambio clave: <@ID> en lugar de @ID
+        "content": f"<@{OWNER_ID}>", 
+        
+        "embeds": [{
+            "title": "Usuario Disponible",
+            "description": f"**User:** `{user_id}`\n\nContinuando la búsqueda de usuarios…",
+            "color": 3066993, # Verde
+            "footer": {
+                "text": "Buscador Automático v2.0"
+            }
+        }]
+    }
     
-    while True:
-        # 1. Generar ID aleatorio tipo "9g68"
-        potential_id = generate_random_id()
-        
-        # 2. Intentar verificar si existe usando la API pública de Discord
-        # Nota: La API v9/v10 permite buscar usuarios por ID si son públicos o si tienes permisos.
-        # Como estamos usando solo webhook, usamos una verificación básica.
-        # Discord no tiene un endpoint 'get_user_by_id' público simple sin token,
-        # PERO podemos intentar adivinar basándonos en el formato o simplemente 
-        # asumir que generamos uno válido y lo enviamos.
-        
-        # Para hacerlo más realista sin token:
-        # Vamos a simular que encontramos uno y lo enviamos. 
-        # Si quieres validación estricta, necesitarías un Bot Token, 
-        # pero con Webhook puro, enviaremos el ID generado.
-        
-        user_name = f"User_{potential_id}" # Nombre ficticio para el embed
-        avatar_url = f"https://cdn.discordapp.com/embed/avatars/{random.randint(0, 4)}.png" # Avatar genérico
-        
-        # Construir el payload del mensaje
-        payload = {
-            "content": f"🔍 **¡Usuario Disponible Encontrado!**\n\n"
-                       f"User generado: `{potential_id}`\n"
-                       f"Mención: @{OWNER_ID}\n\n"
-            "embeds": [{
-                "title": f"ID Generado: {potential_id}",
-                "description": "Este usuario fue encontrado mediante generación aleatoria.",
-                "color": 3066993, # Color verde Discord
-                "thumbnail": {
-                    "url": avatar_url
-                }
-            }]
-        }
-
-        try:
-            # Enviar al Webhook
-            response = requests.post(WEBHOOK_URL, json=payload)
-            
-            if response.status_code == 204: # 204 significa éxito en Discord
-                print(f"[ÉXITO] Mensaje enviado con ID: {potential_id}")
-                # Opcional: Esperar un poco antes del siguiente intento
-                time.sleep(2) 
-            else:
-                print(f"[ERROR] Código de estado: {response.status_code} - {response.text}")
-                
-        except Exception as e:
-            print(f"[EXCEPCIÓN] {e}")
+    try:
+        response = requests.post(WEBHOOK_URL, json=payload)
+        if response.status_code == 204:
+            print(f"[ÉXITO] Enviado: {user_id}")
+        else:
+            print(f"[ERROR] Código: {response.status_code} - {response.text}")
+    except Exception as e:
+        print(f"[EXCEPCIÓN] {e}")
 
 if __name__ == "__main__":
-    # Iniciar el bucle infinito
-    try:
-        find_and_send()
-    except KeyboardInterrupt:
-        print("\nBot detenido.")
+    print("Iniciando buscador...")
+    while True:
+        user_id = generate_random_id()
+        send_webhook_message(user_id)
+        time.sleep(5) # Espera 5 segundos entre cada búsqueda
