@@ -5,8 +5,8 @@ import time
 import json
 
 # CONFIGURACIÓN
-WEBHOOK_URL = "PEGA_AQUI_TU_URL_DE_WEBHOOK" # Ejemplo: https://discord.com/api/webhooks/123456/abcdef...
-OWNER_ID = "TU_ID_DE_USUARIO" # El ID numérico del dueño para mencionarlo correctamente <@ID>
+WEBHOOK_URL = "https://discord.com/api/webhooks/1581405750784299279/kL3F-wtdtzOQJzkYpqHgapAl2w_4Q27ISpu9Mz8gpV3dzII4f7hPC3MPKkUXAMVwk5OK" # Ejemplo: https://discord.com/api/webhooks/123456/abcdef...
+OWNER_ID = "899405578445684767" # El ID numérico del dueño para mencionarlo correctamente <@ID>
 
 def generate_random_id(length=4):
     """Genera un ID aleatorio con números y letras."""
