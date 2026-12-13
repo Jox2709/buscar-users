@@ -42,24 +42,32 @@ def check_availability_direct(username):
     }
     
     try:
-        response = requests.post(url, json=payload, headers=headers, timeout=5)
+        response = requests.post(url, json=payload, headers=headers, timeout=10)
         
-        # Si devuelve 200, el nombre estaba libre y lo tomamos.
+        # 200 OK: El nombre estaba libre y lo tomamos temporalmente
         if response.status_code == 200:
             return True
         
-        # Si devuelve 400, verificamos si es porque ya existe o por otro motivo.
+        # 429 Too Many Requests: Estamos cambiando nombres muy rápido. 
+        # No significa que esté ocupado, solo que necesitamos esperar.
+        if response.status_code == 429:
+            print(f"[ESPERA] Límite de velocidad alcanzado. Esperando 5s...")
+            time.sleep(5)
+            return False # Retornamos False para intentar otro nombre después de la pausa
+        
+        # 400 Bad Request: Error específico de validación
         if response.status_code == 400:
             data = response.json()
-            # Discord devuelve un error específico si el nombre ya está tomado
-            if "username_taken" in str(data.get("message", "")).lower():
+            msg = str(data.get("message", "")).lower()
+            if "username_taken" in msg or "already taken" in msg:
                 return False
             
-        # Otros errores (como límites de cambio rápido) se consideran como "no disponible temporalmente"
-        # pero no necesariamente "ocupado". Para ser precisos, solo retornamos True si fue 200.
+        # Cualquier otro error (temporal o de red) lo tratamos como "no disponible" por ahora
         return False
             
-    except Exception:
+    except Exception as e:
+        # Si hay error de conexión, esperamos un poco y seguimos
+        time.sleep(1)
         return False
 
 def send_webhook_message(username):
@@ -80,21 +88,27 @@ def send_webhook_message(username):
     
     try:
         requests.post(WEBHOOK_URL, json=payload, timeout=5)
-        print(f"[VERIFICADO] -> {username}")
+        print(f"[ENCONTRADO] -> {username}")
     except Exception as e:
         print(f"[Error Webhook] {e}")
 
 if __name__ == "__main__":
     print("Iniciando buscador verificado...")
+    counter = 0
     
     while True:
         name = generate_mixed_4char_name()
         is_available = check_availability_direct(name)
+        counter += 1
         
+        # Cada 100 intentos, mostramos un punto para saber que sigue vivo
+        if counter % 100 == 0:
+            print(".", end="", flush=True)
+            
         if is_available:
             send_webhook_message(name)
             time.sleep(2) 
         else:
-            pass
-            
-        time.sleep(0.1)
+            # Si hubo un 429, ya esperó 5s dentro de la función.
+            # Si fue otro error, esperamos un poco para no saturar.
+            time.sleep(0.2)
