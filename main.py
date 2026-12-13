@@ -6,55 +6,46 @@ import os
 
 # Configuración desde Secrets
 WEBHOOK_URL = os.getenv("WEBHOOK_URL", "")
-OWNER_ID = os.getenv("OWNER_ID", "0")
-BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 
 def generate_4char_name():
     """Genera un nombre de exactamente 4 caracteres mezclando letras y números."""
-    # Usamos letras minúsculas y dígitos del 0 al 9
     chars = string.ascii_lowercase + string.digits
     return ''.join(random.choice(chars) for _ in range(4))
 
-def check_username_availability(username):
-    """Verifica si un nombre está disponible intentando registrarlo en la API."""
-    url = "https://discord.com/api/v9/users/@me/username"
-    
-    headers = {
-        "Authorization": f"Bot {BOT_TOKEN}",
-        "Content-Type": "application/json"
-    }
-    
-    payload = {
-        "username": username,
-        "avatar": None
-    }
+def check_availability_via_api(username):
+    """Verifica disponibilidad usando la API de discordlookup.com"""
+    url = f"https://discordlookup.com/api/v1/users/search?username={username}"
     
     try:
-        # Intentamos "tomar" el nombre temporalmente
-        response = requests.post(url, json=payload, headers=headers, timeout=3)
+        response = requests.get(url, timeout=5)
         
         if response.status_code == 200:
-            # Si responde 200, el nombre estaba libre y lo tomamos
-            return True
+            data = response.json()
+            
+            # Si la lista está vacía, significa que el usuario NO existe -> DISPONIBLE
+            if not data or len(data) == 0:
+                return True
+            else:
+                # Si hay datos, ya existe -> OCUPADO
+                return False
         else:
-            # Si hay error, probablemente ya existe o hay un problema de rate limit
-            return False
+            return True
             
     except Exception:
         return True
 
 def send_webhook_message(username):
-    if not WEBHOOK_URL or OWNER_ID == "0":
+    if not WEBHOOK_URL:
         print("[FALLO] Faltan variables de entorno.")
         return
 
     payload = {
-        "content": f"<@{OWNER_ID}> ¡Nombre de 4 caracteres encontrado!",
+        "content": None, # Ya no incluimos el content con la mención
         "embeds": [{
             "title": f"NOMBRE LIBRE: {username}",
-            "description": f"**Combinación:** Letra/Número mixto.\n\nContinuando búsqueda...",
+            "description": f"Este nombre de 4 caracteres está disponible para registrarse.\n\nContinuando búsqueda...",
             "color": 3066993,
-            "footer": {"text": "Bot Buscador 4-Char"}
+            "footer": {"text": "Bot Buscador HandleGrab Style"}
         }]
     }
     
@@ -65,11 +56,11 @@ def send_webhook_message(username):
         print(f"[Error Webhook] {e}")
 
 if __name__ == "__main__":
-    print("Iniciando buscador de nombres de 4 caracteres...")
+    print("Iniciando buscador conectado a API de usuarios...")
     
     while True:
         name = generate_4char_name()
-        is_available = check_username_availability(name)
+        is_available = check_availability_via_api(name)
         
         if is_available:
             send_webhook_message(name)
@@ -77,4 +68,4 @@ if __name__ == "__main__":
         else:
             pass
             
-        time.sleep(0.1) # Pausa mínima entre intentos
+        time.sleep(0.1) # Pausa rápida entre intentos
